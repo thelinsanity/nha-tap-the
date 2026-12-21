@@ -117,20 +117,20 @@
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.24;
+  renderer.toneMappingExposure = 1.18;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   canvasWrap.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x05080f);
-  scene.fog = new THREE.FogExp2(0x070b14, 0.048);
+  scene.background = new THREE.Color(0x0b101b);
+  scene.fog = new THREE.FogExp2(0x141822, 0.017);
 
   if (AAA.hdriTex) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
     scene.environment = pmrem.fromEquirectangular(AAA.hdriTex).texture;
-    scene.environmentIntensity = 0.34;
+    scene.environmentIntensity = 0.42;
     pmrem.dispose();
   }
 
@@ -157,13 +157,13 @@
   }
 
   const PH_MAP = {
-    plaster_ochre: "yellow_plaster",
+    plaster_ochre: "hanoi_ochre_weathered",
     plaster_grime: "damaged_plaster",
     concrete_raw:  "dirty_concrete",
-    tile_red:      "terracotta_floor_tiles",
-    door_wood_worn:"wood_peeling_paint_weathered",
+    tile_red:      "gach_bong_floor",
+    door_wood_worn:"colonial_green_wood",
     door_wood_red: "wood_peeling_paint_weathered",
-    shutter_wood:  "wood_peeling_paint_weathered",
+    shutter_wood:  "colonial_green_wood",
     meter_box:     "rust_coarse_01",
     rust_iron:     "rust_coarse_01",
     altar_wood:    "rosewood_veneer1",
@@ -512,6 +512,7 @@
     if (opts.rz) mesh.rotation.z = opts.rz;
     mesh.castShadow = opts.cast !== undefined ? opts.cast : true;
     mesh.receiveShadow = opts.recv !== undefined ? opts.recv : true;
+    if (opts.bakedHide) mesh.visible = false;
     (opts.parent || scene).add(mesh);
     if (opts.collide) {
       colliders.push({
@@ -587,7 +588,7 @@
     }
   }
 
-  const matMoonShaft = new THREE.MeshBasicMaterial({ map: moonShaftTex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const matMoonShaft = new THREE.MeshBasicMaterial({ map: moonShaftTex, color: 0xffc878, transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   function addMoonlightShaft(x, y, z, w, h) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), matMoonShaft);
     m.position.set(x, y, z);
@@ -755,39 +756,120 @@
   }
 
   // =========================================================================
-  //  1. FLOOR 4 ARCHITECTURE (y = 0.0)
+  //  1. FLOOR 4 ARCHITECTURE (y = 0.0) — BLENDER CYCLES BAKED GI SHELL + AUTHENTIC VN PROPS
   // =========================================================================
   const F4Y = 0.0;
-  // Stairwell Landing 4 (x: -3.2 .. 2.2, z: -2.6 .. 1.3)
-  addBox(5.4, 0.16, 3.95, matTileLand, -0.5, F4Y - 0.08, -0.62, { cast: false });
-  addBox(5.4, 0.20, 5.2,  matCeiling,  -0.5, F4Y + 3.15,  0.0,  { cast: false });
-  // East parapet safety railing on Floor 4 Landing overlooking lower stairwell (x: -1.1 .. 2.2, z = 1.35)
-  addBox(3.35, 1.05, 0.18, matGrimeWall, 0.55, F4Y + 0.52, 1.35, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 2.5 });
+  const USE_BAKED_SHELL = !!(AAA.glbs && AAA.glbs.f4_shell_baked && AAA.lightmaps && AAA.lightmaps.lm_f4_corridor);
+
+  if (USE_BAKED_SHELL) {
+    const shellClone = AAA.glbs.f4_shell_baked.clone(true);
+    const lmMap = {
+      Shell_F4_Landing:  AAA.lightmaps.lm_f4_landing,
+      Shell_F4_Corridor: AAA.lightmaps.lm_f4_corridor,
+      Shell_Stairwell:   AAA.lightmaps.lm_stairwell,
+      Shell_Room404:     AAA.lightmaps.lm_room404,
+    };
+    const makeBakedMat = (pbrId, lmTex, opts = {}) => {
+      const m = makePBR(pbrId, {
+        rx: opts.rx || 1.0, ry: opts.ry || 1.0,
+        ns: opts.ns || 0.95, roughness: opts.roughness || 0.88,
+        color: opts.color || 0xffffff, aoInt: 0.55, envInt: opts.envInt || 0.36,
+        clearcoat: opts.clearcoat || 0, clearcoatRoughness: opts.clearcoatRoughness || 0.4,
+      });
+      if (lmTex) {
+        m.lightMap = lmTex;
+        m.lightMapIntensity = opts.lmInt || 1.75;
+      }
+      return m;
+    };
+    shellClone.traverse((child) => {
+      if (!child.isMesh) return;
+      // Determine owning shell node name (parent or self)
+      let pNode = child;
+      let lmTex = null;
+      while (pNode) {
+        for (const k of Object.keys(lmMap)) {
+          if (pNode.name && pNode.name.startsWith(k)) { lmTex = lmMap[k]; break; }
+        }
+        if (lmTex) break;
+        pNode = pNode.parent;
+      }
+      const mName = (child.material && child.material.name) || "";
+      const isR404 = (lmTex === AAA.lightmaps.lm_room404);
+      const lmScale = isR404 ? 0.92 : 1.18;
+      if (mName.includes("Ochre")) {
+        child.material = makeBakedMat("plaster_ochre", lmTex, { rx: 0.85, ry: 0.85, roughness: 0.92, color: 0xdcc494, lmInt: 1.25 * lmScale });
+      } else if (mName.includes("Grime")) {
+        child.material = makeBakedMat("plaster_ochre", lmTex, { rx: 0.80, ry: 0.80, roughness: 0.94, color: 0xbda47a, lmInt: 1.15 * lmScale });
+      } else if (mName.includes("GachBong")) {
+        child.material = makeBakedMat("tile_red", lmTex, { rx: 1.35, ry: 1.35, roughness: 0.44, color: 0xd6c6b2, clearcoat: 0.25, clearcoatRoughness: 0.35, envInt: 0.48, lmInt: 1.12 * lmScale });
+      } else if (mName.includes("Terrazzo")) {
+        child.material = makeBakedMat("concrete_raw", lmTex, { rx: 1.0, ry: 1.0, roughness: 0.72, color: 0xb0a492, lmInt: 1.20 * lmScale });
+      } else if (mName.includes("Ceiling")) {
+        child.material = makeBakedMat("concrete_raw", lmTex, { rx: 0.8, ry: 0.8, roughness: 0.95, color: 0x827a70, lmInt: 1.15 * lmScale });
+      } else {
+        child.material = makeBakedMat("concrete_raw", lmTex, { rx: 0.9, ry: 0.9, roughness: 0.90, color: 0x9c9488, lmInt: 1.18 * lmScale });
+      }
+      child.castShadow = true;
+      child.receiveShadow = true;
+    });
+    scene.add(shellClone);
+  }
+
+  // Stairwell Landing 4 (colliders preserved 100%, static visuals rendered by Cycles baked shell!)
+  addBox(5.4, 0.16, 3.95, matTileLand, -0.5, F4Y - 0.08, -0.62, { cast: false, bakedHide: USE_BAKED_SHELL });
+  addBox(5.4, 0.20, 5.2,  matCeiling,  -0.5, F4Y + 3.15,  0.0,  { cast: false, bakedHide: USE_BAKED_SHELL });
+  addBox(3.35, 1.05, 0.18, matGrimeWall, 0.55, F4Y + 0.52, 1.35, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 2.5, bakedHide: USE_BAKED_SHELL });
   addBox(3.40, 0.07, 0.24, matDarkWood,  0.55, F4Y + 1.07, 1.35);
-  // West landing wall (x = -3.2)
-  addBox(0.22, 3.2, 4.0, matGrimeWall, -3.2, F4Y + 1.55, -0.65, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
-  // North landing walls flanking corridor entrance
-  addBox(1.95, 3.2, 0.22, matOchreWall, -2.22, F4Y + 1.55, -2.6, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
-  addBox(1.0,  3.2, 0.22, matOchreWall,  1.72, F4Y + 1.55, -2.6, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
-  buildBreezeWall(2.15, -2.5, 1.35, F4Y, F4Y + 3.05);
+  addBox(0.22, 3.2, 4.0, matGrimeWall, -3.2, F4Y + 1.55, -0.65, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(1.95, 3.2, 0.22, matOchreWall, -2.22, F4Y + 1.55, -2.6, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(1.0,  3.2, 0.22, matOchreWall,  1.72, F4Y + 1.55, -2.6, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
+
+  // Authentic 3D Vietnamese Breeze-Block Wall (Gạch Bông Gió) casting crisp dotted light!
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.breeze_block_wall) {
+    addBox(0.22, 0.65, 3.85, matOchreWall, 2.15, F4Y + 0.325, -0.575, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.05, bakedHide: USE_BAKED_SHELL });
+    AAA.spawnGLB("breeze_block_wall", { height: 2.38, x: 2.15, y: F4Y + 0.65, z: -0.575, parent: scene, castShadow: true, receiveShadow: true, envMapIntensity: 0.45 });
+  } else {
+    buildBreezeWall(2.15, -2.5, 1.35, F4Y, F4Y + 3.05);
+  }
+
+  // Rusted Colonial-Green Folding Iron Accordion Gate (Cửa Sắt Xếp) framing Corridor Entrance (EYNyD8_2!)
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.accordion_gate) {
+    AAA.spawnGLB("accordion_gate", { height: 2.68, x: -0.96, y: F4Y, z: -2.62, ry: 0.42, parent: scene, tintHex: 0x5c6e60, roughnessMult: 1.15, envMapIntensity: 0.42 });
+    AAA.spawnGLB("accordion_gate", { height: 2.68, x:  0.96, y: F4Y, z: -2.62, ry: -0.42, parent: scene, tintHex: 0x5c6e60, roughnessMult: 1.15, envMapIntensity: 0.42 });
+  }
 
   const hauntedStool = createWoodenStool(F4Y);
   hauntedStool.position.set(1.48, F4Y, -0.25);
   hauntedStool.rotation.y = 0.22;
 
-  // Floor 4 Landing Electric Meters + Eviction Notice
-  addBox(0.36, 0.46, 0.14, matMeter, -1.85, F4Y + 1.85, -2.44);
-  addBox(0.36, 0.46, 0.14, matMeter, -2.30, F4Y + 1.85, -2.44);
-  addBox(0.46, 0.62, 0.012, new THREE.MeshStandardMaterial({ map: noticeTex, roughness: 0.9 }), -2.05, F4Y + 1.32, -2.48, { cast: false });
+  // Floor 4 Landing Twin Electric Meter Boxes + Blue Enamel "TẦNG 4" Plate + Chalkboard Notice (EYNyD8_1/2!)
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.electric_meter_box) {
+    AAA.spawnGLB("electric_meter_box", { height: 0.56, x: -1.85, y: F4Y + 1.88, z: -2.42, parent: scene, tintHex: 0x828076, roughnessMult: 1.15, envMapIntensity: 0.48 });
+    AAA.spawnGLB("electric_meter_box", { height: 0.56, x: -2.32, y: F4Y + 1.88, z: -2.42, parent: scene, tintHex: 0x828076, roughnessMult: 1.15, envMapIntensity: 0.48 });
+  } else {
+    addBox(0.36, 0.46, 0.14, matMeter, -1.85, F4Y + 1.85, -2.44);
+    addBox(0.36, 0.46, 0.14, matMeter, -2.30, F4Y + 1.85, -2.44);
+  }
+  if (AAA.artTex && AAA.artTex.tang4_plate) {
+    addBox(0.56, 0.28, 0.016, new THREE.MeshStandardMaterial({ map: AAA.artTex.tang4_plate, roughness: 0.32, metalness: 0.25 }), -2.06, F4Y + 1.54, -2.47, { cast: false });
+  }
+  addBox(0.46, 0.62, 0.012, new THREE.MeshStandardMaterial({ map: noticeTex, roughness: 0.9 }), -2.06, F4Y + 1.02, -2.48, { cast: false });
+  if (AAA.artTex && AAA.artTex.chalkboard_notice) {
+    addBox(0.032, 0.68, 1.02, new THREE.MeshStandardMaterial({ map: AAA.artTex.chalkboard_notice, roughness: 0.86 }), -3.07, F4Y + 1.58, -0.58, { cast: true });
+  }
+  // Tangled catenary black electrical wire webs draped across stairwell landing & entrance (EYNyD8_1/2!)
+  addCableBundle([[-3.06, 2.78, 0.95], [-2.55, 2.48, -0.8], [-1.95, 2.66, -2.42], [-1.15, 2.52, -2.58], [0.85, 2.72, -2.58], [1.95, 2.55, -1.4]], 0.015);
+  addCableBundle([[-3.05, 2.62, 1.1], [-2.72, 2.28, -0.4], [-2.18, 2.42, -2.44], [-1.10, 2.38, -2.62], [1.05, 2.58, -2.60]], 0.011);
+  addCableBundle([[-3.08, 2.32, -1.6], [-2.95, 2.02, -0.6], [-3.04, 2.22, 0.85]], 0.010);
 
-  // Long Floor 4 Corridor (x: -1.25 .. 1.25, z: -25.0 .. -2.6)
-  addBox(2.55, 0.16, 22.4, matTileCorr, 0, F4Y - 0.08, -13.8, { cast: false });
-  addBox(2.65, 0.20, 22.4, matCeiling,  0, F4Y + 3.15, -13.8, { cast: false });
-  addBox(2.65, 3.2,  0.22, matGrimeWall, 0, F4Y + 1.55, -25.05, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
-  // Left wall with doorway opening at Room 404 (z: -22.72 .. -21.68)
-  addBox(0.20, 3.2, 19.1, matOchreLong, -1.35, F4Y + 1.55, -12.15, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
-  addBox(0.20, 3.2, 2.35, matOchreWall, -1.35, F4Y + 1.55, -23.88, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
-  addBox(0.20, 0.92, 1.10, matOchreWall, -1.35, F4Y + 2.66, -22.20, { cast: false });
+  // Long Floor 4 Corridor (colliders preserved 100%, static visuals rendered by Cycles baked shell!)
+  addBox(2.55, 0.16, 22.4, matTileCorr, 0, F4Y - 0.08, -13.8, { cast: false, bakedHide: USE_BAKED_SHELL });
+  addBox(2.65, 0.20, 22.4, matCeiling,  0, F4Y + 3.15, -13.8, { cast: false, bakedHide: USE_BAKED_SHELL });
+  addBox(2.65, 3.2,  0.22, matGrimeWall, 0, F4Y + 1.55, -25.05, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(0.20, 3.2, 19.1, matOchreLong, -1.35, F4Y + 1.55, -12.15, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(0.20, 3.2, 2.35, matOchreWall, -1.35, F4Y + 1.55, -23.88, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(0.20, 0.92, 1.10, matOchreWall, -1.35, F4Y + 2.66, -22.20, { cast: false, bakedHide: USE_BAKED_SHELL });
   // Wooden baseboards & soft wall-floor AO contact strips along both corridor walls
   addBox(0.055, 0.15, 19.0, matBaseboard, -1.23, F4Y + 0.075, -12.15, { cast: false });
   addBox(0.055, 0.15, 22.4, matBaseboard,  1.20, F4Y + 0.075, -13.8,  { cast: false });
@@ -796,22 +878,44 @@
 
   // Structural concrete pilasters, ceiling cross-beams & angled haunch brackets
   for (let z = -3.0; z >= -24.5; z -= 4.35) {
-    addBox(0.22, 3.05, 0.28, matConcrete, -1.16, F4Y + 1.52, z);
-    addBox(0.26, 3.05, 0.30, matConcrete,  1.26, F4Y + 1.52, z);
-    addBox(2.60, 0.26, 0.30, matConcrete,  0.0,  F4Y + 2.94, z);
-    addBox(2.54, 0.045, 0.34, matConcrete, 0.0,  F4Y + 2.80, z, { cast: false }); // Beam soffit trim
-    // Structural corner haunches
+    addBox(0.22, 3.05, 0.28, matConcrete, -1.16, F4Y + 1.52, z, { bakedHide: USE_BAKED_SHELL });
+    addBox(0.26, 3.05, 0.30, matConcrete,  1.26, F4Y + 1.52, z, { bakedHide: USE_BAKED_SHELL });
+    addBox(2.60, 0.26, 0.30, matConcrete,  0.0,  F4Y + 2.94, z, { bakedHide: USE_BAKED_SHELL });
+    addBox(2.54, 0.045, 0.34, matConcrete, 0.0,  F4Y + 2.80, z, { cast: false });
     addBox(0.26, 0.22, 0.26, matConcrete, -0.98, F4Y + 2.76, z, { rz: 0.45 });
     addBox(0.26, 0.22, 0.26, matConcrete,  1.06, F4Y + 2.76, z, { rz: -0.45 });
   }
   // Weathered plaster crack & damp-stain decals along Floor 4 ochre wall
   [[-4.2, 1.85], [-8.0, 1.62], [-13.6, 1.92], [-19.4, 1.55], [-23.7, 1.78]].forEach(([cz, cy], idx) => {
-    addWallCrackDecal(-1.24, F4Y + cy, cz, 1.15 + (idx % 2) * 0.35, 1.35, Math.PI / 2, 0.72);
+    addWallCrackDecal(-1.24, F4Y + cy, cz, 1.15 + (idx % 2) * 0.35, 1.35, Math.PI / 2, 0.58);
   });
 
-  // Right open-air parapet + weathered chuồng cọp iron grille + cool moonlight shafts
-  addBox(0.22, 1.06, 22.4, matOchreLong, 1.32, F4Y + 0.53, -13.8, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
-  addBox(0.28, 0.08, 22.4, matConcrete,  1.32, F4Y + 1.08, -13.8);
+  // Right open-air parapet + weathered chuồng cọp iron grille + authentic EYNyD8_3 corridor clutter!
+  addBox(0.22, 1.06, 22.4, matOchreLong, 1.32, F4Y + 0.53, -13.8, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(0.28, 0.08, 22.4, matConcrete,  1.32, F4Y + 1.08, -13.8, { bakedHide: USE_BAKED_SHELL });
+
+  // Rolled bamboo mành tre blinds hanging on upper balcony bays (glowing golden-amber like EYNyD8_3!)
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.bamboo_blind) {
+    [-5.2, -13.9, -18.2].forEach((bz) => {
+      AAA.spawnGLB("bamboo_blind", { height: 1.42, x: 1.21, y: F4Y + 1.52, z: bz, ry: Math.PI / 2, parent: scene, tintHex: 0x9c7244, roughnessMult: 1.15, envMapIntensity: 0.35 });
+    });
+  }
+  // Red plastic basin (chậu nhựa đỏ) leaning against balcony parapet (iconic EYNyD8_3 accent!)
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.red_plastic_basin) {
+    addContactShadow(1.02, F4Y, -6.35, 0.55, 0.55, 0.62);
+    AAA.spawnGLB("red_plastic_basin", { height: 0.21, x: 1.04, y: F4Y + 0.04, z: -6.35, ry: -0.25, rz: 1.18, parent: scene, tintHex: 0xaa3028, roughnessMult: 1.25, envMapIntensity: 0.45 });
+  }
+  // Vintage bicycle wheel leaning against balcony parapet (EYNyD8_3!)
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.bicycle_wheel) {
+    AAA.spawnGLB("bicycle_wheel", { height: 0.72, x: 1.08, y: F4Y, z: -3.65, ry: 1.42, rz: 0.14, parent: scene, envMapIntensity: 0.68 });
+  }
+  // Wooden shoe racks with sandals outside Rooms 401 & 403 (EYNyD8_1/2!)
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.shoe_rack) {
+    addContactShadow(-0.98, F4Y, -4.15, 0.55, 0.85, 0.65);
+    AAA.spawnGLB("shoe_rack", { height: 0.58, x: -0.98, y: F4Y, z: -4.15, ry: Math.PI / 2, parent: scene, envMapIntensity: 0.45 });
+    addContactShadow(-0.98, F4Y, -14.75, 0.55, 0.85, 0.65);
+    AAA.spawnGLB("shoe_rack", { height: 0.58, x: -0.98, y: F4Y, z: -14.75, ry: Math.PI / 2, parent: scene, envMapIntensity: 0.45 });
+  }
   for (let z = -3.1; z >= -22.6; z -= 0.28) addBox(0.024, 1.98, 0.024, matRustIron, 1.32, F4Y + 2.07, z, { recv: false });
   addBox(0.038, 0.038, 19.8, matRustIron, 1.32, F4Y + 1.65, -12.8);
   addBox(0.038, 0.038, 19.8, matRustIron, 1.32, F4Y + 2.38, -12.8);
@@ -839,11 +943,15 @@
     addBox(0.022, 0.14, 0.27, new THREE.MeshStandardMaterial({ map: makeRoomPlaqueTex(plaqueNum), roughness: 0.50, metalness: 0.28 }), -1.17, yBase + 2.75, zCenter, { cast: false });
   }
 
-  // Room 401 (Chained)
+  // Room 401 (Chained — Real 3D Colonial Green Louvered Cửa Chớp Xanh!)
   addDoorFrame(-5.5, "401", F4Y);
-  addBox(0.06, 2.16, 1.0, matDoorWorn, -1.22, F4Y + 1.08, -5.5);
-  addBox(0.04, 0.04, 1.06, matRustIron, -1.16, F4Y + 1.18, -5.5, { rx: 0.12 });
-  addBox(0.04, 0.04, 1.06, matRustIron, -1.16, F4Y + 1.04, -5.5, { rx: -0.09 });
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.green_shutter_door) {
+    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -5.5, ry: Math.PI / 2, parent: scene, tintHex: 0x567060, roughnessMult: 1.18, envMapIntensity: 0.38 });
+  } else {
+    addBox(0.06, 2.16, 1.0, matDoorWorn, -1.22, F4Y + 1.08, -5.5);
+  }
+  addBox(0.04, 0.04, 1.06, matRustIron, -1.14, F4Y + 1.18, -5.5, { rx: 0.12 });
+  addBox(0.04, 0.04, 1.06, matRustIron, -1.14, F4Y + 1.04, -5.5, { rx: -0.09 });
 
   // Hide Spot #2: Louvered Corridor Cabinet beside Room 402
   const hideSpot402 = addHideWardrobe("f4_402", -0.86, F4Y, -9.2, Math.PI / 2, "Trốn vào tủ hành lang", "Hide in corridor cabinet");
@@ -857,9 +965,13 @@
   door402Pivot.rotation.y = 0.28;
   addBox(0.08, 2.18, 1.0, new THREE.MeshBasicMaterial({ color: 0x020204 }), -1.36, F4Y + 1.08, -11.2, { cast: false, recv: false });
 
-  // Room 403 (Red Door + Shutter + Sparking Meter Box with Room 404 Key)
+  // Room 403 (Colonial Green Louvered Door + Shutter + Sparking Meter Box with Room 404 Key)
   addDoorFrame(-16.5, "403", F4Y);
-  addBox(0.06, 2.16, 1.0, matDoorRed, -1.22, F4Y + 1.08, -16.5);
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.green_shutter_door) {
+    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -16.5, ry: Math.PI / 2, parent: scene, tintHex: 0x567060, roughnessMult: 1.18, envMapIntensity: 0.38 });
+  } else {
+    addBox(0.06, 2.16, 1.0, matDoorRed, -1.22, F4Y + 1.08, -16.5);
+  }
   addBox(0.05, 0.14, 0.04, matBrass, -1.18, F4Y + 1.04, -16.08);
   addBox(0.07, 1.24, 0.96, matShutter, -1.22, F4Y + 1.56, -15.05);
   addBox(0.16, 0.48, 0.36, matMeter, -1.18, F4Y + 1.48, -18.35);
@@ -881,16 +993,19 @@
   let door404Open = false, door404Angle = 0;
   colliders.push({ minX: -1.42, maxX: -1.12, minZ: -22.72, maxZ: -21.68, minY: F4Y - 0.1, maxY: F4Y + 2.5, active: () => !door404Open });
 
+  addPottedPlant(0.95, F4Y, -4.65);
   addPottedPlant(0.95, F4Y, -7.8, true);
+  addPottedPlant(0.94, F4Y, -12.6);
+  addPottedPlant(0.92, F4Y, -17.5);
   addPottedPlant(0.88, F4Y, -24.4);
 
-  // --- Room 404 Interior (Upgraded Altar + Vintage Rạng Đông Thermos + Hiding Wardrobe) ---
+  // --- Room 404 Interior (Cycles Baked GI Shell + Altar + Vintage Rạng Đông Thermos + Hiding Wardrobe) ---
   const rMidX = -4.05, rMidZ = -22.0;
-  addBox(5.6, 0.16, 5.7, matTileRoom, rMidX, F4Y - 0.08, rMidZ, { cast: false });
-  addBox(5.6, 0.20, 5.7, matCeiling,  rMidX, F4Y + 3.12, rMidZ, { cast: false });
-  addBox(0.22, 3.2, 5.8, matGrimeWall, -6.85, F4Y + 1.55, rMidZ, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
-  addBox(5.7,  3.2, 0.22, matOchreWall, rMidX, F4Y + 1.55, -24.85, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
-  addBox(5.7,  3.2, 0.22, matOchreWall, rMidX, F4Y + 1.55, -19.15, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1 });
+  addBox(5.6, 0.16, 5.7, matTileRoom, rMidX, F4Y - 0.08, rMidZ, { cast: false, bakedHide: USE_BAKED_SHELL });
+  addBox(5.6, 0.20, 5.7, matCeiling,  rMidX, F4Y + 3.12, rMidZ, { cast: false, bakedHide: USE_BAKED_SHELL });
+  addBox(0.22, 3.2, 5.8, matGrimeWall, -6.85, F4Y + 1.55, rMidZ, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(5.7,  3.2, 0.22, matOchreWall, rMidX, F4Y + 1.55, -24.85, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(5.7,  3.2, 0.22, matOchreWall, rMidX, F4Y + 1.55, -19.15, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
   addBox(0.05, 0.14, 5.6, matBaseboard, -6.72, F4Y + 0.07, rMidZ, { cast: false });
 
   // LD2: Room 404 chiaroscuro — outer wall edges & ceiling corners fall into deep shadow around the altar focus
@@ -1129,39 +1244,32 @@
   // =========================================================================
   //  2. WALKABLE TWO-FLIGHT CONCRETE STAIRWELL (Floor 4 y=0 <-> Floor 3 y=-3.6)
   // =========================================================================
-  // Flight 1 (West side, x: -3.1 .. -1.2, z: 1.3 .. 4.9, y: 0.0 -> -1.8)
+  // Flight 1 (colliders & baked GI shell!)
   for (let i = 0; i < 10; i++) {
     const sy = -0.09 - i * 0.18;
     const sz = 1.48 + i * 0.36;
-    addBox(1.92, 0.22, 0.38, matConcrete, -2.15, sy, sz, { cast: false });
+    addBox(1.92, 0.22, 0.38, matConcrete, -2.15, sy, sz, { cast: false, bakedHide: USE_BAKED_SHELL });
   }
-  // Classic Hanoi central concrete bicycle ramp on Flight 1
-  addBox(0.30, 0.10, 3.95, matConcrete, -2.15, -0.88, 3.1, { rx: 0.465, cast: false });
-
-  // Mid-Landing (y = -1.8, x: -3.1 .. 0.8, z: 4.9 .. 6.7)
-  addBox(4.0, 0.22, 1.9, matConcrete, -1.15, -1.91, 5.8, { cast: false });
-
-  // Flight 2 (East side, U-turn going down North -Z, x: -1.05 .. 0.8, z: 4.9 -> 1.3, y: -1.8 -> -3.6)
+  addBox(0.30, 0.10, 3.95, matConcrete, -2.15, -0.88, 3.1, { rx: 0.465, cast: false, bakedHide: USE_BAKED_SHELL });
+  addBox(4.0, 0.22, 1.9, matConcrete, -1.15, -1.91, 5.8, { cast: false, bakedHide: USE_BAKED_SHELL });
   for (let i = 0; i < 10; i++) {
     const sy = -1.89 - i * 0.18;
     const sz = 4.72 - i * 0.36;
-    addBox(1.88, 0.22, 0.38, matConcrete, -0.12, sy, sz, { cast: false });
+    addBox(1.88, 0.22, 0.38, matConcrete, -0.12, sy, sz, { cast: false, bakedHide: USE_BAKED_SHELL });
   }
-
-  // Central concrete divider wall / handrail between Flight 1 & Flight 2 (x = -1.12, z: 1.3 .. 4.9)
-  addBox(0.16, 4.9, 3.65, matGrimeWall, -1.12, -1.35, 3.1, { collide: true, minY: -3.8, maxY: 1.2 });
-  addBox(0.20, 0.08, 3.70, matDarkWood, -1.12, 1.12, 3.1);
-
-  // Full Stairwell Shaft Enclosure Walls (West x=-3.2, East x=0.9, South z=6.75, Roof y=3.15)
-  addBox(0.22, 7.2, 5.6, matGrimeWall, -3.22, -0.35, 4.0, { collide: true, minY: -3.8, maxY: 3.1 });
-  addBox(0.22, 7.2, 5.6, matGrimeWall,  0.92, -0.35, 4.0, { collide: true, minY: -3.8, maxY: 3.1 });
-  addBox(4.4,  0.22, 5.6, matCeiling,  -1.15,  3.15, 4.0, { cast: false });
-
-  // Dramatic Nested Stairwell Window / Lightwell on South Shaft Wall (z = 6.75, ND_Oct_0053 homage!)
-  addBox(4.4, 2.5, 0.22, matGrimeWall, -1.15, -2.55, 6.75, { collide: true, minY: -3.8, maxY: 3.1 });
-  addBox(4.4, 1.5, 0.22, matGrimeWall, -1.15,  2.45, 6.75);
-  addBox(1.4, 3.2, 0.22, matGrimeWall, -2.65,  0.15, 6.75);
-  addBox(1.4, 3.2, 0.22, matGrimeWall,  0.35,  0.15, 6.75);
+  addBox(0.16, 4.9, 3.65, matGrimeWall, -1.12, -1.35, 3.1, { collide: true, minY: -3.8, maxY: 1.2, bakedHide: USE_BAKED_SHELL });
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.stair_handrail) {
+    AAA.spawnGLB("stair_handrail", { depth: 3.65, x: -1.12, y: -1.80, z: 3.12, ry: Math.PI, parent: scene, envMapIntensity: 0.55 });
+  } else {
+    addBox(0.20, 0.08, 3.70, matDarkWood, -1.12, 1.12, 3.1);
+  }
+  addBox(0.22, 7.2, 5.6, matGrimeWall, -3.22, -0.35, 4.0, { collide: true, minY: -3.8, maxY: 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(0.22, 7.2, 5.6, matGrimeWall,  0.92, -0.35, 4.0, { collide: true, minY: -3.8, maxY: 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(4.4,  0.22, 5.6, matCeiling,  -1.15,  3.15, 4.0, { cast: false, bakedHide: USE_BAKED_SHELL });
+  addBox(4.4, 2.5, 0.22, matGrimeWall, -1.15, -2.55, 6.75, { collide: true, minY: -3.8, maxY: 3.1, bakedHide: USE_BAKED_SHELL });
+  addBox(4.4, 1.5, 0.22, matGrimeWall, -1.15,  2.45, 6.75, { bakedHide: USE_BAKED_SHELL });
+  addBox(1.4, 3.2, 0.22, matGrimeWall, -2.65,  0.15, 6.75, { bakedHide: USE_BAKED_SHELL });
+  addBox(1.4, 3.2, 0.22, matGrimeWall,  0.35,  0.15, 6.75, { bakedHide: USE_BAKED_SHELL });
   // 3 Nested receding concrete frames creating that iconic deep Escher-like architectural lightwell!
   [0, 1, 2].forEach((d) => {
     const zOff = 6.82 + d * 0.42;
@@ -1418,21 +1526,25 @@
   // =========================================================================
   //  4. LIGHTING (Floor 4 Sodium + Floor 3 Fluorescent + Stairwell Lightwell + Flashlight)
   // =========================================================================
-  const hemiLight = new THREE.HemisphereLight(0x284870, 0x1c120a, 0.28); scene.add(hemiLight);
-  const ambLight  = new THREE.AmbientLight(0x121b2c, 0.14); scene.add(ambLight);
+  const hemiLight = new THREE.HemisphereLight(0x4a6894, 0x2c1c0e, 0.24); scene.add(hemiLight);
+  const ambLight  = new THREE.AmbientLight(0x141824, 0.06); scene.add(ambLight);
 
-  const moonDir = new THREE.DirectionalLight(0x5c94dc, 0.82);
-  moonDir.position.set(11, 7.5, -4); moonDir.target.position.set(-1.0, -1.5, -10.0);
+  // Crisp golden-amber late-dusk sun aligned with Blender Cycles GI bake (casts razor-sharp breeze-block & grille shadows!)
+  const moonDir = new THREE.DirectionalLight(0xffbc64, 3.6);
+  moonDir.position.set(12.0, 6.2, -3.6); moonDir.target.position.set(-1.0, 0.0, -10.0);
   moonDir.castShadow = true; moonDir.shadow.mapSize.set(2048, 2048);
-  moonDir.shadow.camera.left = -16; moonDir.shadow.camera.right = 16;
-  moonDir.shadow.camera.top = 12; moonDir.shadow.camera.bottom = -12;
-  moonDir.shadow.bias = -0.0008;
+  moonDir.shadow.camera.left = -13; moonDir.shadow.camera.right = 13;
+  moonDir.shadow.camera.top = 10; moonDir.shadow.camera.bottom = -10;
+  moonDir.shadow.bias = -0.0003;
+  moonDir.shadow.normalBias = 0.012;
   scene.add(moonDir, moonDir.target);
 
-  // Cool moonlight through Floor 4 breeze-block wall
-  const breezeSpot = new THREE.SpotLight(0x68a8f0, 8.0, 14, Math.PI / 3.4, 0.45, 1.45);
-  breezeSpot.position.set(5.4, 2.6, -0.2); breezeSpot.target.position.set(0.5, 0.0, -0.2);
-  breezeSpot.castShadow = true; breezeSpot.shadow.mapSize.set(512, 512);
+  // Crisp 2048x2048 golden-amber breeze-block projector spot casting sharp dotted light pools across landing & stairs!
+  const breezeSpot = new THREE.SpotLight(0xffca78, 38.0, 16, Math.PI / 3.0, 0.12, 1.25);
+  breezeSpot.position.set(5.2, 2.65, -0.6); breezeSpot.target.position.set(-1.2, 0.0, 0.2);
+  breezeSpot.castShadow = true; breezeSpot.shadow.mapSize.set(2048, 2048);
+  breezeSpot.shadow.bias = -0.0003;
+  breezeSpot.shadow.normalBias = 0.01;
   scene.add(breezeSpot, breezeSpot.target);
 
   // Cool moonlight streaming down through the Nested Stairwell Lightwell (ND_Oct_0053!)
@@ -2717,9 +2829,9 @@
 
     bloomPass = new ADDONS.UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.26,
-      0.48,
-      0.93
+      0.18,
+      0.35,
+      0.92
     );
     composer.addPass(bloomPass);
 
@@ -2729,8 +2841,8 @@
           tDiffuse: { value: null },
           uTime: { value: 0 },
           uChroma: { value: 0 },
-          uGrain: { value: 0.032 },
-          uVignette: { value: 0.34 }
+          uGrain: { value: 0.006 },
+          uVignette: { value: 0.20 }
         },
         vertexShader: [
           "varying vec2 vUv;",
@@ -3126,6 +3238,14 @@
         ghost.setPeek(new THREE.Vector3(-0.76, F4Y, -11.45), 0.38);
         ghost._animateBody(0.016, 1000, "peeking");
         setObjective("Xuống cầu thang Tầng 3 đóng cầu dao tổng", "Go down the stairwell to Floor 3 & restore the breaker");
+      } else if (shotName === "stairwell_landing") {
+        setF4Power(true, false);
+        ghost.hide();
+        player.pos.set(0.55, F4Y + 1.62, 1.05);
+        player.yaw = 0.56; player.pitch = -0.10;
+        state.flashlightOn = false;
+        floorBadge.textContent = loc("FLOOR 4", "TẦNG 4");
+        setObjective("Đi dọc hành lang tới Phòng 404", "Walk down the 4th-floor corridor to Room 404");
       } else if (shotName === "stairwell_f3") {
         setF4Power(true, false);
         ghost.hide();
@@ -3209,7 +3329,12 @@
         beamDustGeo.attributes.position.needsUpdate = true;
       }
       beamDustPoints.visible = state.flashlightOn;
-      renderer.render(scene, camera);
+      if (gradePass) {
+        gradePass.uniforms.uChroma.value = 0.0;
+        gradePass.uniforms.uGrain.value = 0.005;
+      }
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
     }
   };
 

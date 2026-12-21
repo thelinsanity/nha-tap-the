@@ -1,4 +1,4 @@
-// Block B: The Old Apartment (Nhà Tập Thể) — AAA Asset Loader & Three.js 0.170 ESM Bootstrap
+// Block B: The Old Apartment (Nhà Tập Thể) — ArtStation Cycles-Baked GI & Three.js 0.170 ESM Bootstrap
 import * as THREE from "three";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -27,6 +27,9 @@ const PBR_IDS = [
   "wood_peeling_paint_weathered",
   "rust_coarse_01",
   "rosewood_veneer1",
+  "gach_bong_floor",
+  "hanoi_ochre_weathered",
+  "colonial_green_wood",
 ];
 
 const ART_IDS = [
@@ -34,6 +37,15 @@ const ART_IDS = [
   "phuc_duc_plaque",
   "ancestor_portrait",
   "hanoi_1994_calendar",
+  "tang4_plate",
+  "chalkboard_notice",
+];
+
+const LIGHTMAP_IDS = [
+  "lm_f4_landing",
+  "lm_f4_corridor",
+  "lm_stairwell",
+  "lm_room404",
 ];
 
 const GLB_IDS = [
@@ -48,15 +60,26 @@ const GLB_IDS = [
   "carved_wooden_plate",
   "food_apple_01",
   "brass_diya_lantern",
+  "f4_shell_baked",
+  "breeze_block_wall",
+  "accordion_gate",
+  "green_shutter_door",
+  "bamboo_blind",
+  "red_plastic_basin",
+  "shoe_rack",
+  "electric_meter_box",
+  "bicycle_wheel",
+  "stair_handrail",
 ];
 
 const stats = {
   hdriLoaded: false,
   pbrLoaded: 0,
   artLoaded: 0,
+  lightmapsLoaded: 0,
   glbLoaded: 0,
   failed: [],
-  totalTasks: 1 + PBR_IDS.length * 4 + ART_IDS.length + GLB_IDS.length,
+  totalTasks: 1 + PBR_IDS.length * 4 + ART_IDS.length + LIGHTMAP_IDS.length + GLB_IDS.length,
   doneTasks: 0,
 };
 
@@ -82,12 +105,13 @@ async function boot() {
   const rgbeLoader = new RGBELoader();
   const gltfLoader = new GLTFLoader();
 
-  const loadTex = (url, isColor) => new Promise((resolve) => {
+  const loadTex = (url, isColor, opts = {}) => new Promise((resolve) => {
     texLoader.load(
       url,
       (tex) => {
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
+        tex.wrapS = opts.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        tex.wrapT = opts.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        if (opts.flipY === false) tex.flipY = false;
         tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         tex.needsUpdate = true;
         tickProgress();
@@ -137,19 +161,28 @@ async function boot() {
     if (diff) stats.pbrLoaded++;
   });
 
-  // 3. Painted 1994 Hanoi Artworks
+  // 3. Painted 1994 Hanoi Artworks & Signage
   const artTex = {};
   const artPromises = ART_IDS.map(async (id) => {
-    const t = await loadTex("./assets/art/" + id + ".webp", true);
+    const t = await loadTex("./assets/art/" + id + ".webp", true, { clamp: true });
     if (t) {
-      t.wrapS = THREE.ClampToEdgeWrapping;
-      t.wrapT = THREE.ClampToEdgeWrapping;
       artTex[id] = t;
       stats.artLoaded++;
     }
   });
 
-  // 4. Poly Haven CC0 GLB Models
+  // 4. Blender Cycles Baked GI Lightmaps (glTF UV1 uses flipY = false!)
+  const lightmaps = {};
+  const lmPromises = LIGHTMAP_IDS.map(async (id) => {
+    const t = await loadTex("./assets/lightmaps/" + id + ".webp", true, { clamp: true, flipY: false });
+    if (t) {
+      t.channel = 1;
+      lightmaps[id] = t;
+      stats.lightmapsLoaded++;
+    }
+  });
+
+  // 5. GLB Models (Poly Haven CC0 + Custom Blender Nhà Tập Thể Architectural & Prop GLBs)
   const glbs = {};
   const glbPromises = GLB_IDS.map((id) => new Promise((resolve) => {
     gltfLoader.load(
@@ -157,7 +190,7 @@ async function boot() {
       (gltf) => {
         glbs[id] = gltf.scene;
         stats.glbLoaded++;
-        tickProgress("Loaded 3D props");
+        tickProgress("Loaded 3D architecture & props");
         resolve();
       },
       undefined,
@@ -174,6 +207,7 @@ async function boot() {
     hdriPromise,
     Promise.all(pbrPromises),
     Promise.all(artPromises),
+    Promise.all(lmPromises),
     Promise.all(glbPromises),
   ]);
 
@@ -207,7 +241,6 @@ async function boot() {
     }
     clone.scale.multiplyScalar(scale);
 
-    // Optional non-uniform stretch (e.g. fitting console table footprint cleanly)
     if (opts.scaleX) clone.scale.x *= opts.scaleX;
     if (opts.scaleY) clone.scale.y *= opts.scaleY;
     if (opts.scaleZ) clone.scale.z *= opts.scaleZ;
@@ -219,14 +252,13 @@ async function boot() {
     box1.getCenter(center1);
     box1.getSize(size1);
 
-    // Shift clone so bottom sits at local y = 0 and X/Z are centered
     clone.position.x -= center1.x;
     clone.position.z -= center1.z;
     clone.position.y -= box1.min.y;
 
     const cast = opts.castShadow !== false;
     const recv = opts.receiveShadow !== false;
-    const envInt = opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.75;
+    const envInt = opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.72;
 
     clone.traverse((child) => {
       if (child.isMesh) {
@@ -266,6 +298,7 @@ async function boot() {
     hdriTex,
     pbrSets,
     artTex,
+    lightmaps,
     glbs,
     stats,
     spawnGLB,
