@@ -823,7 +823,7 @@
   addBox(5.4, 0.16, 3.95, matTileLand, -0.5, F4Y - 0.08, -0.62, { cast: false, bakedHide: USE_BAKED_SHELL });
   addBox(5.4, 0.20, 5.2,  matCeiling,  -0.5, F4Y + 3.15,  0.0,  { cast: false, bakedHide: USE_BAKED_SHELL });
   addBox(3.35, 1.05, 0.18, matGrimeWall, 0.55, F4Y + 0.52, 1.35, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 2.5, bakedHide: USE_BAKED_SHELL });
-  addBox(3.40, 0.07, 0.24, matDarkWood,  0.55, F4Y + 1.07, 1.35);
+  addBox(3.40, 0.08, 0.26, matConcrete,  0.55, F4Y + 1.07, 1.35);
   addBox(0.22, 3.2, 4.0, matGrimeWall, -3.2, F4Y + 1.55, -0.65, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
   addBox(1.95, 3.2, 0.22, matOchreWall, -2.22, F4Y + 1.55, -2.6, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
   addBox(1.0,  3.2, 0.22, matOchreWall,  1.72, F4Y + 1.55, -2.6, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
@@ -838,8 +838,8 @@
 
   // Chipped Pale Sage-Green Folding Iron Accordion Gate (Cửa Sắt Xếp) framing Corridor Entrance (EYNyD8_2!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.accordion_gate) {
-    AAA.spawnGLB("accordion_gate", { height: 2.68, x: -0.96, y: F4Y, z: -2.62, ry: 0.42, parent: scene, tintHex: 0x8ea494, roughnessMult: 1.15, envMapIntensity: 0.45 });
-    AAA.spawnGLB("accordion_gate", { height: 2.68, x:  0.96, y: F4Y, z: -2.62, ry: -0.42, parent: scene, tintHex: 0x8ea494, roughnessMult: 1.15, envMapIntensity: 0.45 });
+    AAA.spawnGLB("accordion_gate", { height: 2.68, x: -0.96, y: F4Y, z: -2.62, ry: 0.42, parent: scene, envMapIntensity: 0.62 });
+    AAA.spawnGLB("accordion_gate", { height: 2.68, x:  0.96, y: F4Y, z: -2.62, ry: -0.42, parent: scene, envMapIntensity: 0.62 });
   }
 
   const hauntedStool = createWoodenStool(F4Y);
@@ -916,18 +916,27 @@
     addContactShadow(1.08, F4Y, -7.40, 0.40, 1.25, 0.48);
     AAA.spawnGLB("leaning_shutter_plank", { height: 0.72, x: 1.12, y: F4Y, z: -7.40, ry: -Math.PI / 2, parent: scene, envMapIntensity: 0.48 });
   }
-  // Lush asymmetric sunlit tropical potted palms along the balcony parapet (EYNyD8_3!)
+  // Lush asymmetric sunlit tropical balcony palm clusters (2-3 organic groups, NOT an even row — EYNyD8_3!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.tropical_palm_pot) {
-    [[-4.35, 1.02, 0.4], [-8.85, 1.02, 1.5], [-13.10, 1.02, 2.3], [-17.45, 1.02, 0.9], [-23.40, 0.98, 2.1]].forEach(([pz, px, pry]) => {
-      addContactShadow(px, F4Y, pz, 0.55, 0.55, 0.48);
-      AAA.spawnGLB("tropical_palm_pot", { height: 0.98, x: px, y: F4Y, z: pz, ry: pry, parent: scene, envMapIntensity: 0.65 });
+    const palmClusters = [
+      // Cluster 1: sunlit pillar bay near Room 401/402
+      [-8.35, 1.00, 0.5, 1.18], [-8.92, 0.96, 2.1, 0.84],
+      // Cluster 2: mid-corridor balcony corner
+      [-13.55, 1.00, 1.4, 1.26], [-14.15, 0.98, 3.0, 0.92], [-14.55, 1.04, 0.2, 0.74],
+      // Cluster 3: far corridor end near Room 404
+      [-23.25, 0.96, 2.4, 1.12], [-23.85, 1.02, 0.9, 0.82],
+    ];
+    palmClusters.forEach(([pz, px, pry, ph]) => {
+      addContactShadow(px, F4Y, pz, 0.56, 0.56, 0.52);
+      AAA.spawnGLB("tropical_palm_pot", { height: ph, x: px, y: F4Y, z: pz, ry: pry, parent: scene, envMapIntensity: 0.58 });
     });
-    // Parapet-top sunlit planter boxes catching sky light!
-    AAA.spawnGLB("tropical_palm_pot", { height: 0.78, x: 1.24, y: F4Y + 1.12, z: -3.55, ry: 0.8, parent: scene, envMapIntensity: 0.72 });
+    // Parapet-top sunlit planter catching golden sky light!
+    AAA.spawnGLB("tropical_palm_pot", { height: 0.82, x: 1.22, y: F4Y + 1.12, z: -8.60, ry: 1.2, parent: scene, envMapIntensity: 0.65 });
   }
-  // Vintage bicycle wheel leaning against balcony wall (EYNyD8_3!)
+  // Rusted vintage bicycle wheel peeking in sunlit corridor foreground & landing (EYNyD8_3!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.bicycle_wheel) {
     AAA.spawnGLB("bicycle_wheel", { height: 0.72, x: 1.08, y: F4Y, z: -3.65, ry: 1.42, rz: 0.14, parent: scene, envMapIntensity: 0.68 });
+    AAA.spawnGLB("bicycle_wheel", { height: 0.70, x: 1.06, y: F4Y, z: -5.45, ry: 1.38, rz: 0.16, parent: scene, envMapIntensity: 0.68 });
   }
   // Wooden shoe racks with sandals + white water/gas jug (EYNyD8_1/2/3!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.shoe_rack) {
@@ -955,6 +964,9 @@
   addBox(0.042, 0.032, 19.8, matRustIron, 1.32, F4Y + 1.15, -12.8); // Lower welded rail
   buildBreezeWall(1.32, -25.0, -22.8, F4Y, F4Y + 3.05);
   [-5.2, -9.6, -14.0, -18.4].forEach((mz) => addMoonlightShaft(0.55, F4Y + 1.55, mz, 2.35, 2.65));
+  // Soft golden afternoon sunbeam shafts slanting through Floor 4 breeze-block screen (EYNyD8_2)
+  addMoonlightShaft(1.05, F4Y + 1.58, -0.35, 2.20, 2.45);
+  addMoonlightShaft(0.85, F4Y + 1.52, -1.45, 2.10, 2.35);
 
   // Exposed 1990s ceramic-insulator wall wiring & overhead cable bundles
   addCableBundle([[-1.12, 2.75, -2.5], [-1.08, 2.52, -7.2], [-1.14, 2.68, -12.0], [-1.06, 2.48, -17.5], [-1.12, 2.72, -24.5]], 0.019);
@@ -979,7 +991,7 @@
   // Room 401 (Sun-Bleached Turquoise-Green Louvered Cửa Chớp Xanh with Round Black Knobs — EYNyD8_3!)
   addDoorFrame(-5.5, "401", F4Y);
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.green_shutter_door) {
-    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -5.5, ry: Math.PI / 2, parent: scene, tintHex: 0x6c9c8e, roughnessMult: 1.15, envMapIntensity: 0.42 });
+    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -5.5, ry: Math.PI / 2, parent: scene, envMapIntensity: 0.56 });
   } else {
     addBox(0.06, 2.16, 1.0, matDoorWorn, -1.22, F4Y + 1.08, -5.5);
   }
@@ -999,7 +1011,7 @@
   // Room 403 (Colonial Green Louvered Door + Shutter + Sparking Meter Box with Room 404 Key)
   addDoorFrame(-16.5, "403", F4Y);
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.green_shutter_door) {
-    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -16.5, ry: Math.PI / 2, parent: scene, tintHex: 0x6c9c8e, roughnessMult: 1.15, envMapIntensity: 0.42 });
+    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -16.5, ry: Math.PI / 2, parent: scene, envMapIntensity: 0.56 });
   } else {
     addBox(0.06, 2.16, 1.0, matDoorRed, -1.22, F4Y + 1.08, -16.5);
   }
@@ -1562,21 +1574,23 @@
   const ambLight  = new THREE.AmbientLight(0x4a3e2e, 0.14); scene.add(ambLight);
 
   // Blazing 4:30 PM Hanoi Golden-Hour Sunlight (4096x4096 PCFSoftShadowMap tightly fitted to Floor 4!)
-  const moonDir = new THREE.DirectionalLight(0xfff4d8, 4.6);
+  const moonDir = new THREE.DirectionalLight(0xfff7e2, 5.6);
   moonDir.position.set(11.5, 7.2, -3.6); moonDir.target.position.set(-1.0, 0.0, -9.5);
   moonDir.castShadow = true; moonDir.shadow.mapSize.set(4096, 4096);
-  moonDir.shadow.camera.left = -12; moonDir.shadow.camera.right = 12;
-  moonDir.shadow.camera.top = 10; moonDir.shadow.camera.bottom = -10;
-  moonDir.shadow.bias = -0.00025;
-  moonDir.shadow.normalBias = 0.010;
+  moonDir.shadow.camera.left = -10; moonDir.shadow.camera.right = 10;
+  moonDir.shadow.camera.top = 8; moonDir.shadow.camera.bottom = -8;
+  moonDir.shadow.radius = 1.0;
+  moonDir.shadow.bias = -0.00022;
+  moonDir.shadow.normalBias = 0.008;
   scene.add(moonDir, moonDir.target);
 
   // Razor-sharp white-gold breeze-block sun projector casting high-contrast geometric sun dots onto stairs, handrail & landing!
-  const breezeSpot = new THREE.SpotLight(0xfff2cc, 46.0, 18, Math.PI / 2.7, 0.06, 1.15);
+  const breezeSpot = new THREE.SpotLight(0xfff6dc, 64.0, 18, Math.PI / 2.85, 0.03, 1.10);
   breezeSpot.position.set(5.4, 2.85, -0.5); breezeSpot.target.position.set(-1.2, -0.3, 1.4);
   breezeSpot.castShadow = true; breezeSpot.shadow.mapSize.set(2048, 2048);
-  breezeSpot.shadow.bias = -0.00025;
-  breezeSpot.shadow.normalBias = 0.008;
+  breezeSpot.shadow.radius = 1.0;
+  breezeSpot.shadow.bias = -0.00022;
+  breezeSpot.shadow.normalBias = 0.007;
   scene.add(breezeSpot, breezeSpot.target);
 
   // Cool moonlight streaming down through the Nested Stairwell Lightwell (ND_Oct_0053!)
@@ -3273,7 +3287,7 @@
       } else if (shotName === "v2_stairwell_stairs") {
         setF4Power(false, false);
         ghost.hide();
-        moonDir.intensity = 4.6; breezeSpot.intensity = 46.0; hemiLight.intensity = 0.58;
+        moonDir.intensity = 5.6; breezeSpot.intensity = 64.0; hemiLight.intensity = 0.52;
         player.pos.set(-0.25, F4Y + 2.25, 0.25);
         player.yaw = 2.75; player.pitch = -0.36;
         state.flashlightOn = false;
@@ -3282,7 +3296,7 @@
       } else if (shotName === "v2_landing_gate") {
         setF4Power(false, false);
         ghost.hide();
-        moonDir.intensity = 4.6; breezeSpot.intensity = 46.0; hemiLight.intensity = 0.58;
+        moonDir.intensity = 5.6; breezeSpot.intensity = 64.0; hemiLight.intensity = 0.52;
         player.pos.set(1.42, F4Y + 1.56, 0.92);
         player.yaw = 0.62; player.pitch = -0.06;
         state.flashlightOn = false;
@@ -3291,7 +3305,7 @@
       } else if (shotName === "v2_corridor_sunlit") {
         setF4Power(false, false);
         ghost.hide();
-        moonDir.intensity = 4.6; breezeSpot.intensity = 46.0; hemiLight.intensity = 0.58;
+        moonDir.intensity = 5.6; breezeSpot.intensity = 64.0; hemiLight.intensity = 0.52;
         player.pos.set(-0.22, F4Y + 1.48, -3.45);
         player.yaw = -0.06; player.pitch = -0.03;
         state.flashlightOn = false;
