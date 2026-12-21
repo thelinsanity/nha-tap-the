@@ -117,20 +117,20 @@
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   canvasWrap.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b101b);
-  scene.fog = new THREE.FogExp2(0x141822, 0.017);
+  scene.background = new THREE.Color(0xb8d4ec);
+  scene.fog = new THREE.FogExp2(0xd8c8ae, 0.0085);
 
   if (AAA.hdriTex) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
     scene.environment = pmrem.fromEquirectangular(AAA.hdriTex).texture;
-    scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.62;
     pmrem.dispose();
   }
 
@@ -161,6 +161,7 @@
     plaster_grime: "damaged_plaster",
     concrete_raw:  "dirty_concrete",
     tile_red:      "gach_bong_floor",
+    tile_cement:   "cement_tile_landing",
     door_wood_worn:"colonial_green_wood",
     door_wood_red: "wood_peeling_paint_weathered",
     shutter_wood:  "colonial_green_wood",
@@ -796,19 +797,21 @@
       }
       const mName = (child.material && child.material.name) || "";
       const isR404 = (lmTex === AAA.lightmaps.lm_room404);
-      const lmScale = isR404 ? 0.92 : 1.18;
+      const lmScale = isR404 ? 0.48 : 1.35;
       if (mName.includes("Ochre")) {
-        child.material = makeBakedMat("plaster_ochre", lmTex, { rx: 0.85, ry: 0.85, roughness: 0.92, color: 0xdcc494, lmInt: 1.25 * lmScale });
+        child.material = makeBakedMat("plaster_ochre", lmTex, { rx: 0.78, ry: 0.78, roughness: 0.92, color: 0xe6d4ae, lmInt: 1.28 * lmScale });
       } else if (mName.includes("Grime")) {
-        child.material = makeBakedMat("plaster_ochre", lmTex, { rx: 0.80, ry: 0.80, roughness: 0.94, color: 0xbda47a, lmInt: 1.15 * lmScale });
+        child.material = makeBakedMat("plaster_ochre", lmTex, { rx: 0.78, ry: 0.78, roughness: 0.94, color: 0xcab48e, lmInt: 1.18 * lmScale });
+      } else if (mName.includes("CementTile")) {
+        child.material = makeBakedMat("tile_cement", lmTex, { rx: 1.15, ry: 1.15, roughness: 0.48, color: 0xeadcc8, clearcoat: 0.18, clearcoatRoughness: 0.42, envInt: 0.55, lmInt: 1.25 * lmScale });
       } else if (mName.includes("GachBong")) {
-        child.material = makeBakedMat("tile_red", lmTex, { rx: 1.35, ry: 1.35, roughness: 0.44, color: 0xd6c6b2, clearcoat: 0.25, clearcoatRoughness: 0.35, envInt: 0.48, lmInt: 1.12 * lmScale });
+        child.material = makeBakedMat("tile_red", lmTex, { rx: 0.72, ry: 0.72, roughness: 0.52, color: 0xdccbb8, clearcoat: 0.16, clearcoatRoughness: 0.44, envInt: 0.50, lmInt: 1.22 * lmScale });
       } else if (mName.includes("Terrazzo")) {
-        child.material = makeBakedMat("concrete_raw", lmTex, { rx: 1.0, ry: 1.0, roughness: 0.72, color: 0xb0a492, lmInt: 1.20 * lmScale });
+        child.material = makeBakedMat("concrete_raw", lmTex, { rx: 0.95, ry: 0.95, roughness: 0.76, color: 0xc4b8a4, lmInt: 1.30 * lmScale });
       } else if (mName.includes("Ceiling")) {
-        child.material = makeBakedMat("concrete_raw", lmTex, { rx: 0.8, ry: 0.8, roughness: 0.95, color: 0x827a70, lmInt: 1.15 * lmScale });
+        child.material = makeBakedMat("concrete_raw", lmTex, { rx: 0.75, ry: 0.75, roughness: 0.94, color: 0x9e9588, lmInt: 1.24 * lmScale });
       } else {
-        child.material = makeBakedMat("concrete_raw", lmTex, { rx: 0.9, ry: 0.9, roughness: 0.90, color: 0x9c9488, lmInt: 1.18 * lmScale });
+        child.material = makeBakedMat("concrete_raw", lmTex, { rx: 0.85, ry: 0.85, roughness: 0.90, color: 0xb6aea0, lmInt: 1.26 * lmScale });
       }
       child.castShadow = true;
       child.receiveShadow = true;
@@ -833,35 +836,39 @@
     buildBreezeWall(2.15, -2.5, 1.35, F4Y, F4Y + 3.05);
   }
 
-  // Rusted Colonial-Green Folding Iron Accordion Gate (Cửa Sắt Xếp) framing Corridor Entrance (EYNyD8_2!)
+  // Chipped Pale Sage-Green Folding Iron Accordion Gate (Cửa Sắt Xếp) framing Corridor Entrance (EYNyD8_2!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.accordion_gate) {
-    AAA.spawnGLB("accordion_gate", { height: 2.68, x: -0.96, y: F4Y, z: -2.62, ry: 0.42, parent: scene, tintHex: 0x5c6e60, roughnessMult: 1.15, envMapIntensity: 0.42 });
-    AAA.spawnGLB("accordion_gate", { height: 2.68, x:  0.96, y: F4Y, z: -2.62, ry: -0.42, parent: scene, tintHex: 0x5c6e60, roughnessMult: 1.15, envMapIntensity: 0.42 });
+    AAA.spawnGLB("accordion_gate", { height: 2.68, x: -0.96, y: F4Y, z: -2.62, ry: 0.42, parent: scene, tintHex: 0x8ea494, roughnessMult: 1.15, envMapIntensity: 0.45 });
+    AAA.spawnGLB("accordion_gate", { height: 2.68, x:  0.96, y: F4Y, z: -2.62, ry: -0.42, parent: scene, tintHex: 0x8ea494, roughnessMult: 1.15, envMapIntensity: 0.45 });
   }
 
   const hauntedStool = createWoodenStool(F4Y);
   hauntedStool.position.set(1.48, F4Y, -0.25);
   hauntedStool.rotation.y = 0.22;
 
-  // Floor 4 Landing Twin Electric Meter Boxes + Blue Enamel "TẦNG 4" Plate + Chalkboard Notice (EYNyD8_1/2!)
+  // Floor 4 Landing Twin Light-Grey Galvanized Electric Meter Boxes + Blue Enamel "TẦNG 4" Plate + Handwritten Chalkboard (EYNyD8_1/2!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.electric_meter_box) {
-    AAA.spawnGLB("electric_meter_box", { height: 0.56, x: -1.85, y: F4Y + 1.88, z: -2.42, parent: scene, tintHex: 0x828076, roughnessMult: 1.15, envMapIntensity: 0.48 });
-    AAA.spawnGLB("electric_meter_box", { height: 0.56, x: -2.32, y: F4Y + 1.88, z: -2.42, parent: scene, tintHex: 0x828076, roughnessMult: 1.15, envMapIntensity: 0.48 });
-  } else {
-    addBox(0.36, 0.46, 0.14, matMeter, -1.85, F4Y + 1.85, -2.44);
-    addBox(0.36, 0.46, 0.14, matMeter, -2.30, F4Y + 1.85, -2.44);
+    AAA.spawnGLB("electric_meter_box", { height: 0.56, x: -1.85, y: F4Y + 1.88, z: -2.42, parent: scene, tintHex: 0xe8e6de, roughnessMult: 0.95, envMapIntensity: 0.78 });
+    AAA.spawnGLB("electric_meter_box", { height: 0.56, x: -2.32, y: F4Y + 1.88, z: -2.42, parent: scene, tintHex: 0xe8e6de, roughnessMult: 0.95, envMapIntensity: 0.78 });
   }
   if (AAA.artTex && AAA.artTex.tang4_plate) {
-    addBox(0.56, 0.28, 0.016, new THREE.MeshStandardMaterial({ map: AAA.artTex.tang4_plate, roughness: 0.32, metalness: 0.25 }), -2.06, F4Y + 1.54, -2.47, { cast: false });
+    addBox(0.56, 0.28, 0.016, new THREE.MeshStandardMaterial({ map: AAA.artTex.tang4_plate, roughness: 0.34, metalness: 0.20 }), -2.06, F4Y + 1.54, -2.47, { cast: false });
   }
-  addBox(0.46, 0.62, 0.012, new THREE.MeshStandardMaterial({ map: noticeTex, roughness: 0.9 }), -2.06, F4Y + 1.02, -2.48, { cast: false });
+  addBox(0.42, 0.56, 0.012, new THREE.MeshStandardMaterial({ map: noticeTex, roughness: 0.9 }), -2.06, F4Y + 1.02, -2.48, { cast: false });
   if (AAA.artTex && AAA.artTex.chalkboard_notice) {
-    addBox(0.032, 0.68, 1.02, new THREE.MeshStandardMaterial({ map: AAA.artTex.chalkboard_notice, roughness: 0.86 }), -3.07, F4Y + 1.58, -0.58, { cast: true });
+    addBox(0.032, 0.68, 1.02, new THREE.MeshStandardMaterial({ map: AAA.artTex.chalkboard_notice, roughness: 0.88 }), -3.07, F4Y + 1.58, -0.58, { cast: true });
   }
-  // Tangled catenary black electrical wire webs draped across stairwell landing & entrance (EYNyD8_1/2!)
-  addCableBundle([[-3.06, 2.78, 0.95], [-2.55, 2.48, -0.8], [-1.95, 2.66, -2.42], [-1.15, 2.52, -2.58], [0.85, 2.72, -2.58], [1.95, 2.55, -1.4]], 0.015);
-  addCableBundle([[-3.05, 2.62, 1.1], [-2.72, 2.28, -0.4], [-2.18, 2.42, -2.44], [-1.10, 2.38, -2.62], [1.05, 2.58, -2.60]], 0.011);
-  addCableBundle([[-3.08, 2.32, -1.6], [-2.95, 2.02, -0.6], [-3.04, 2.22, 0.85]], 0.010);
+  // Organic messy tangled black electrical cable bundles crisscrossing stairwell walls & ceiling (EYNyD8_1/2!)
+  const wirePaths = [
+    [[-3.08, 2.86, 1.15], [-2.85, 2.52, -0.3], [-2.12, 2.74, -2.42], [-1.15, 2.56, -2.60], [0.90, 2.78, -2.60], [1.95, 2.60, -1.2]],
+    [[-3.07, 2.72, 1.25], [-2.94, 2.26, -0.1], [-2.26, 2.48, -2.44], [-1.10, 2.38, -2.64], [1.05, 2.62, -2.62]],
+    [[-3.08, 2.45, -2.1], [-3.02, 2.08, -0.9], [-3.06, 2.28, 0.45], [-2.98, 2.04, 1.35]],
+    [[-3.08, 2.62, -2.35], [-2.65, 2.35, -1.85], [-1.85, 2.58, -2.46], [-0.45, 2.64, -2.55], [1.15, 2.48, -2.50]],
+    [[-1.85, 2.44, -2.44], [-1.52, 2.18, -2.48], [-1.18, 2.64, -2.56], [-0.15, 2.74, -2.58], [1.45, 2.68, -2.50]],
+    [[-3.08, 2.82, -1.4], [-3.04, 2.46, -0.5], [-3.08, 2.18, 0.75], [-3.05, 1.88, 1.65]],
+    [[-2.32, 2.42, -2.42], [-2.78, 2.54, -2.44], [-3.06, 2.34, -1.65], [-3.07, 2.52, 0.15]],
+  ];
+  wirePaths.forEach((pts, idx) => addCableBundle(pts, 0.007 + (idx % 3) * 0.0035));
 
   // Long Floor 4 Corridor (colliders preserved 100%, static visuals rendered by Cycles baked shell!)
   addBox(2.55, 0.16, 22.4, matTileCorr, 0, F4Y - 0.08, -13.8, { cast: false, bakedHide: USE_BAKED_SHELL });
@@ -894,28 +901,54 @@
   addBox(0.22, 1.06, 22.4, matOchreLong, 1.32, F4Y + 0.53, -13.8, { collide: true, minY: F4Y - 0.2, maxY: F4Y + 3.1, bakedHide: USE_BAKED_SHELL });
   addBox(0.28, 0.08, 22.4, matConcrete,  1.32, F4Y + 1.08, -13.8, { bakedHide: USE_BAKED_SHELL });
 
-  // Rolled bamboo mành tre blinds hanging on upper balcony bays (glowing golden-amber like EYNyD8_3!)
+  // Warm sunlit golden-brown bamboo mành tre blinds (EYNyD8_3!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.bamboo_blind) {
     [-5.2, -13.9, -18.2].forEach((bz) => {
-      AAA.spawnGLB("bamboo_blind", { height: 1.42, x: 1.21, y: F4Y + 1.52, z: bz, ry: Math.PI / 2, parent: scene, tintHex: 0x9c7244, roughnessMult: 1.15, envMapIntensity: 0.35 });
+      AAA.spawnGLB("bamboo_blind", { height: 1.42, x: 1.19, y: F4Y + 1.50, z: bz, ry: Math.PI / 2, parent: scene, envMapIntensity: 0.60 });
     });
   }
-  // Red plastic basin (chậu nhựa đỏ) leaning against balcony parapet (iconic EYNyD8_3 accent!)
+  // Sun-faded dusty matte terracotta-red basin flush against parapet + leaning weathered green shutter & timber plank (EYNyD8_3!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.red_plastic_basin) {
-    addContactShadow(1.02, F4Y, -6.35, 0.55, 0.55, 0.62);
-    AAA.spawnGLB("red_plastic_basin", { height: 0.21, x: 1.04, y: F4Y + 0.04, z: -6.35, ry: -0.25, rz: 1.18, parent: scene, tintHex: 0xaa3028, roughnessMult: 1.25, envMapIntensity: 0.45 });
+    addContactShadow(1.06, F4Y, -6.40, 0.52, 0.52, 0.50);
+    AAA.spawnGLB("red_plastic_basin", { height: 0.21, x: 1.10, y: F4Y + 0.02, z: -6.40, ry: -0.18, rz: 1.16, parent: scene, envMapIntensity: 0.48 });
   }
-  // Vintage bicycle wheel leaning against balcony parapet (EYNyD8_3!)
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.leaning_shutter_plank) {
+    addContactShadow(1.08, F4Y, -7.40, 0.40, 1.25, 0.48);
+    AAA.spawnGLB("leaning_shutter_plank", { height: 0.72, x: 1.12, y: F4Y, z: -7.40, ry: -Math.PI / 2, parent: scene, envMapIntensity: 0.48 });
+  }
+  // Lush asymmetric sunlit tropical potted palms along the balcony parapet (EYNyD8_3!)
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.tropical_palm_pot) {
+    [[-4.35, 1.02, 0.4], [-8.85, 1.02, 1.5], [-13.10, 1.02, 2.3], [-17.45, 1.02, 0.9], [-23.40, 0.98, 2.1]].forEach(([pz, px, pry]) => {
+      addContactShadow(px, F4Y, pz, 0.55, 0.55, 0.48);
+      AAA.spawnGLB("tropical_palm_pot", { height: 0.98, x: px, y: F4Y, z: pz, ry: pry, parent: scene, envMapIntensity: 0.65 });
+    });
+    // Parapet-top sunlit planter boxes catching sky light!
+    AAA.spawnGLB("tropical_palm_pot", { height: 0.78, x: 1.24, y: F4Y + 1.12, z: -3.55, ry: 0.8, parent: scene, envMapIntensity: 0.72 });
+  }
+  // Vintage bicycle wheel leaning against balcony wall (EYNyD8_3!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.bicycle_wheel) {
     AAA.spawnGLB("bicycle_wheel", { height: 0.72, x: 1.08, y: F4Y, z: -3.65, ry: 1.42, rz: 0.14, parent: scene, envMapIntensity: 0.68 });
   }
-  // Wooden shoe racks with sandals outside Rooms 401 & 403 (EYNyD8_1/2!)
+  // Wooden shoe racks with sandals + white water/gas jug (EYNyD8_1/2/3!)
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.shoe_rack) {
-    addContactShadow(-0.98, F4Y, -4.15, 0.55, 0.85, 0.65);
-    AAA.spawnGLB("shoe_rack", { height: 0.58, x: -0.98, y: F4Y, z: -4.15, ry: Math.PI / 2, parent: scene, envMapIntensity: 0.45 });
-    addContactShadow(-0.98, F4Y, -14.75, 0.55, 0.85, 0.65);
-    AAA.spawnGLB("shoe_rack", { height: 0.58, x: -0.98, y: F4Y, z: -14.75, ry: Math.PI / 2, parent: scene, envMapIntensity: 0.45 });
+    addContactShadow(-0.98, F4Y, -4.15, 0.55, 0.85, 0.50);
+    AAA.spawnGLB("shoe_rack", { height: 0.58, x: -0.98, y: F4Y, z: -4.15, ry: Math.PI / 2, parent: scene, envMapIntensity: 0.55 });
+    addContactShadow(-0.98, F4Y, -14.75, 0.55, 0.85, 0.50);
+    AAA.spawnGLB("shoe_rack", { height: 0.58, x: -0.98, y: F4Y, z: -14.75, ry: Math.PI / 2, parent: scene, envMapIntensity: 0.55 });
   }
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.ceramic_vase_jug) {
+    AAA.spawnGLB("ceramic_vase_jug", { height: 0.46, x: -0.96, y: F4Y, z: -4.78, ry: 0.4, parent: scene, envMapIntensity: 0.60 });
+    AAA.spawnGLB("ceramic_vase_jug", { height: 0.46, x: -0.96, y: F4Y, z: -23.15, ry: 1.2, parent: scene, envMapIntensity: 0.60 });
+  }
+  // Hanging laundry cloths on balcony iron cage (EYNyD8_3!)
+  [-3.85, -11.4, -15.6].forEach((lz, i) => {
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.64), matLaundry);
+    cloth.position.set(1.22, F4Y + 2.42, lz);
+    cloth.rotation.y = Math.PI / 2 + (i % 2 ? 0.12 : -0.10);
+    cloth.castShadow = true;
+    scene.add(cloth);
+    laundryMeshes.push({ mesh: cloth, phase: i * 1.7 });
+  });
   for (let z = -3.1; z >= -22.6; z -= 0.28) addBox(0.024, 1.98, 0.024, matRustIron, 1.32, F4Y + 2.07, z, { recv: false });
   addBox(0.038, 0.038, 19.8, matRustIron, 1.32, F4Y + 1.65, -12.8);
   addBox(0.038, 0.038, 19.8, matRustIron, 1.32, F4Y + 2.38, -12.8);
@@ -943,15 +976,13 @@
     addBox(0.022, 0.14, 0.27, new THREE.MeshStandardMaterial({ map: makeRoomPlaqueTex(plaqueNum), roughness: 0.50, metalness: 0.28 }), -1.17, yBase + 2.75, zCenter, { cast: false });
   }
 
-  // Room 401 (Chained — Real 3D Colonial Green Louvered Cửa Chớp Xanh!)
+  // Room 401 (Sun-Bleached Turquoise-Green Louvered Cửa Chớp Xanh with Round Black Knobs — EYNyD8_3!)
   addDoorFrame(-5.5, "401", F4Y);
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.green_shutter_door) {
-    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -5.5, ry: Math.PI / 2, parent: scene, tintHex: 0x567060, roughnessMult: 1.18, envMapIntensity: 0.38 });
+    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -5.5, ry: Math.PI / 2, parent: scene, tintHex: 0x6c9c8e, roughnessMult: 1.15, envMapIntensity: 0.42 });
   } else {
     addBox(0.06, 2.16, 1.0, matDoorWorn, -1.22, F4Y + 1.08, -5.5);
   }
-  addBox(0.04, 0.04, 1.06, matRustIron, -1.14, F4Y + 1.18, -5.5, { rx: 0.12 });
-  addBox(0.04, 0.04, 1.06, matRustIron, -1.14, F4Y + 1.04, -5.5, { rx: -0.09 });
 
   // Hide Spot #2: Louvered Corridor Cabinet beside Room 402
   const hideSpot402 = addHideWardrobe("f4_402", -0.86, F4Y, -9.2, Math.PI / 2, "Trốn vào tủ hành lang", "Hide in corridor cabinet");
@@ -968,7 +999,7 @@
   // Room 403 (Colonial Green Louvered Door + Shutter + Sparking Meter Box with Room 404 Key)
   addDoorFrame(-16.5, "403", F4Y);
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.green_shutter_door) {
-    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -16.5, ry: Math.PI / 2, parent: scene, tintHex: 0x567060, roughnessMult: 1.18, envMapIntensity: 0.38 });
+    AAA.spawnGLB("green_shutter_door", { height: 2.16, x: -1.22, y: F4Y, z: -16.5, ry: Math.PI / 2, parent: scene, tintHex: 0x6c9c8e, roughnessMult: 1.15, envMapIntensity: 0.42 });
   } else {
     addBox(0.06, 2.16, 1.0, matDoorRed, -1.22, F4Y + 1.08, -16.5);
   }
@@ -1259,9 +1290,10 @@
   }
   addBox(0.16, 4.9, 3.65, matGrimeWall, -1.12, -1.35, 3.1, { collide: true, minY: -3.8, maxY: 1.2, bakedHide: USE_BAKED_SHELL });
   if (AAA.spawnGLB && AAA.glbs && AAA.glbs.stair_handrail) {
-    AAA.spawnGLB("stair_handrail", { depth: 3.65, x: -1.12, y: -1.80, z: 3.12, ry: Math.PI, parent: scene, envMapIntensity: 0.55 });
-  } else {
-    addBox(0.20, 0.08, 3.70, matDarkWood, -1.12, 1.12, 3.1);
+    AAA.spawnGLB("stair_handrail", { depth: 3.65, x: -1.12, y: -1.80, z: 3.12, ry: Math.PI, parent: scene, envMapIntensity: 0.62 });
+  }
+  if (AAA.spawnGLB && AAA.glbs && AAA.glbs.stair_handrail_up) {
+    AAA.spawnGLB("stair_handrail_up", { depth: 3.60, x: -1.04, y: 0.02, z: 3.20, ry: Math.PI, parent: scene, envMapIntensity: 0.62 });
   }
   addBox(0.22, 7.2, 5.6, matGrimeWall, -3.22, -0.35, 4.0, { collide: true, minY: -3.8, maxY: 3.1, bakedHide: USE_BAKED_SHELL });
   addBox(0.22, 7.2, 5.6, matGrimeWall,  0.92, -0.35, 4.0, { collide: true, minY: -3.8, maxY: 3.1, bakedHide: USE_BAKED_SHELL });
@@ -1499,10 +1531,10 @@
 
   {
     const extX = 13.5;
-    const panoTex = (AAA.artTex && AAA.artTex.hanoi_1994_night_panorama) || oppBlockTex;
+    const panoTex = (AAA.artTex && AAA.artTex.hanoi_1994_afternoon_panorama) || (AAA.artTex && AAA.artTex.hanoi_1994_night_panorama) || oppBlockTex;
     const panoMat = new THREE.MeshBasicMaterial({
       map: panoTex,
-      color: 0xdbe6f6,
+      color: 0xffffff,
       fog: false,
       depthWrite: false
     });
@@ -1526,25 +1558,25 @@
   // =========================================================================
   //  4. LIGHTING (Floor 4 Sodium + Floor 3 Fluorescent + Stairwell Lightwell + Flashlight)
   // =========================================================================
-  const hemiLight = new THREE.HemisphereLight(0x4a6894, 0x2c1c0e, 0.24); scene.add(hemiLight);
-  const ambLight  = new THREE.AmbientLight(0x141824, 0.06); scene.add(ambLight);
+  const hemiLight = new THREE.HemisphereLight(0xa8c8ea, 0x8a6436, 0.58); scene.add(hemiLight);
+  const ambLight  = new THREE.AmbientLight(0x4a3e2e, 0.14); scene.add(ambLight);
 
-  // Crisp golden-amber late-dusk sun aligned with Blender Cycles GI bake (casts razor-sharp breeze-block & grille shadows!)
-  const moonDir = new THREE.DirectionalLight(0xffbc64, 3.6);
-  moonDir.position.set(12.0, 6.2, -3.6); moonDir.target.position.set(-1.0, 0.0, -10.0);
-  moonDir.castShadow = true; moonDir.shadow.mapSize.set(2048, 2048);
-  moonDir.shadow.camera.left = -13; moonDir.shadow.camera.right = 13;
+  // Blazing 4:30 PM Hanoi Golden-Hour Sunlight (4096x4096 PCFSoftShadowMap tightly fitted to Floor 4!)
+  const moonDir = new THREE.DirectionalLight(0xfff4d8, 4.6);
+  moonDir.position.set(11.5, 7.2, -3.6); moonDir.target.position.set(-1.0, 0.0, -9.5);
+  moonDir.castShadow = true; moonDir.shadow.mapSize.set(4096, 4096);
+  moonDir.shadow.camera.left = -12; moonDir.shadow.camera.right = 12;
   moonDir.shadow.camera.top = 10; moonDir.shadow.camera.bottom = -10;
-  moonDir.shadow.bias = -0.0003;
-  moonDir.shadow.normalBias = 0.012;
+  moonDir.shadow.bias = -0.00025;
+  moonDir.shadow.normalBias = 0.010;
   scene.add(moonDir, moonDir.target);
 
-  // Crisp 2048x2048 golden-amber breeze-block projector spot casting sharp dotted light pools across landing & stairs!
-  const breezeSpot = new THREE.SpotLight(0xffca78, 38.0, 16, Math.PI / 3.0, 0.12, 1.25);
-  breezeSpot.position.set(5.2, 2.65, -0.6); breezeSpot.target.position.set(-1.2, 0.0, 0.2);
+  // Razor-sharp white-gold breeze-block sun projector casting high-contrast geometric sun dots onto stairs, handrail & landing!
+  const breezeSpot = new THREE.SpotLight(0xfff2cc, 46.0, 18, Math.PI / 2.7, 0.06, 1.15);
+  breezeSpot.position.set(5.4, 2.85, -0.5); breezeSpot.target.position.set(-1.2, -0.3, 1.4);
   breezeSpot.castShadow = true; breezeSpot.shadow.mapSize.set(2048, 2048);
-  breezeSpot.shadow.bias = -0.0003;
-  breezeSpot.shadow.normalBias = 0.01;
+  breezeSpot.shadow.bias = -0.00025;
+  breezeSpot.shadow.normalBias = 0.008;
   scene.add(breezeSpot, breezeSpot.target);
 
   // Cool moonlight streaming down through the Nested Stairwell Lightwell (ND_Oct_0053!)
@@ -3238,8 +3270,35 @@
         ghost.setPeek(new THREE.Vector3(-0.76, F4Y, -11.45), 0.38);
         ghost._animateBody(0.016, 1000, "peeking");
         setObjective("Xuống cầu thang Tầng 3 đóng cầu dao tổng", "Go down the stairwell to Floor 3 & restore the breaker");
+      } else if (shotName === "v2_stairwell_stairs") {
+        setF4Power(false, false);
+        ghost.hide();
+        moonDir.intensity = 4.6; breezeSpot.intensity = 46.0; hemiLight.intensity = 0.58;
+        player.pos.set(-0.25, F4Y + 2.25, 0.25);
+        player.yaw = 2.75; player.pitch = -0.36;
+        state.flashlightOn = false;
+        floorBadge.textContent = loc("FLOOR 4", "TẦNG 4");
+        setObjective("Đi dọc hành lang tới Phòng 404", "Walk down the 4th-floor corridor to Room 404");
+      } else if (shotName === "v2_landing_gate") {
+        setF4Power(false, false);
+        ghost.hide();
+        moonDir.intensity = 4.6; breezeSpot.intensity = 46.0; hemiLight.intensity = 0.58;
+        player.pos.set(1.42, F4Y + 1.56, 0.92);
+        player.yaw = 0.62; player.pitch = -0.06;
+        state.flashlightOn = false;
+        floorBadge.textContent = loc("FLOOR 4", "TẦNG 4");
+        setObjective("Đi dọc hành lang tới Phòng 404", "Walk down the 4th-floor corridor to Room 404");
+      } else if (shotName === "v2_corridor_sunlit") {
+        setF4Power(false, false);
+        ghost.hide();
+        moonDir.intensity = 4.6; breezeSpot.intensity = 46.0; hemiLight.intensity = 0.58;
+        player.pos.set(-0.22, F4Y + 1.48, -3.45);
+        player.yaw = -0.06; player.pitch = -0.03;
+        state.flashlightOn = false;
+        floorBadge.textContent = loc("FLOOR 4", "TẦNG 4");
+        setObjective("Đi dọc hành lang tới Phòng 404", "Walk down the 4th-floor corridor to Room 404");
       } else if (shotName === "stairwell_landing") {
-        setF4Power(true, false);
+        setF4Power(false, false);
         ghost.hide();
         player.pos.set(0.55, F4Y + 1.62, 1.05);
         player.yaw = 0.56; player.pitch = -0.10;
@@ -3273,6 +3332,8 @@
       } else if (shotName === "room404_upgraded") {
         ghost.hide();
         door404Open = true; door404Angle = 1.62; door404Pivot.rotation.y = -1.62;
+        moonDir.intensity = 0.35; breezeSpot.intensity = 0.0; hemiLight.intensity = 0.06; ambLight.intensity = 0.02;
+        scene.fog.color.setHex(0x090708); scene.fog.density = 0.032;
         player.pos.set(-2.55, F4Y + 1.56, -21.0);
         player.yaw = 1.30; player.pitch = -0.09;
         state.flashlightOn = false;

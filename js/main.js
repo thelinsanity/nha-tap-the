@@ -30,6 +30,7 @@ const PBR_IDS = [
   "gach_bong_floor",
   "hanoi_ochre_weathered",
   "colonial_green_wood",
+  "cement_tile_landing",
 ];
 
 const ART_IDS = [
@@ -39,6 +40,7 @@ const ART_IDS = [
   "hanoi_1994_calendar",
   "tang4_plate",
   "chalkboard_notice",
+  "hanoi_1994_afternoon_panorama",
 ];
 
 const LIGHTMAP_IDS = [
@@ -70,6 +72,10 @@ const GLB_IDS = [
   "electric_meter_box",
   "bicycle_wheel",
   "stair_handrail",
+  "stair_handrail_up",
+  "leaning_shutter_plank",
+  "tropical_palm_pot",
+  "ceramic_vase_jug",
 ];
 
 const stats = {
